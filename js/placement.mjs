@@ -1,4 +1,4 @@
-import {SUBJECTS,csvCell,PBD_CORE,corePbdSummary,coreACount,examAPriority,examRankingVector} from './core.mjs?v=3.2.12';
+import {religionSubject,applicableSubjects,academicSubjectSet,SUBJECTS,csvCell,PBD_CORE,corePbdSummary,coreACount,examAPriority,examRankingVector} from './core.mjs?v=3.2.17';
 export const CLASS_NAMES=['DELTA','GAMMA','LAMBDA','SIGMA'];
 export function balancedRooms(n,count=4){return CLASS_NAMES.slice(0,count).map((name,i)=>({name,capacity:Math.floor(n/count)+(i<n%count?1:0)}));}
 export function normalizeGender(value){const v=String(value??'').trim().toUpperCase();return ['L','LELAKI','M','MALE'].includes(v)?'L':['P','PEREMPUAN','F','FEMALE'].includes(v)?'P':'';}
@@ -13,17 +13,17 @@ export function genderSummaryText(students){const n=genderCounts(students);retur
 export function placementStudents(people,basis,selectedSubjects=null,{strictReview=false}={}){
  const pbd=basis.startsWith('PBD'),scope=Array.isArray(selectedSubjects)?[...new Set(selectedSubjects)]:null;
  return people.map(p=>{
-  const allRecords=Object.values(pbd?p.pbd:p.marks);
-  const coreBasis=pbd&&p.year>=1&&p.year<=3,appliedScope=coreBasis?PBD_CORE:scope,core=coreBasis?corePbdSummary(p.pbd):null;
+  const allRecords=Object.values(pbd?p.pbd:p.marks).filter(r=>!['PI','PM'].includes(r.subject)||r.subject===religionSubject(pbd?p.pbd:p.marks));
+  const coreBasis=pbd&&p.year>=1&&p.year<=3,appliedScope=applicableSubjects(coreBasis?PBD_CORE:scope,pbd?p.pbd:p.marks),core=coreBasis?corePbdSummary(p.pbd):null;
   const records=allRecords.filter(r=>appliedScope===null||appliedScope.includes(r.subject));
   const valid=records.filter(r=>pbd?/^TP[1-6]$/.test(r.tp):r.status==='OK'&&Number.isFinite(r.mark));
   const counts=[6,5,4,3,2,1].map(n=>valid.filter(r=>r.tp==='TP'+n).length);
   const gradeCounts=['A','B','C','D','E','F'].map(g=>valid.filter(r=>r.grade===g).length);
   const total=valid.reduce((n,r)=>n+(r.mark||0),0),aCount=valid.filter(r=>r.grade==='A').length;
   const exam={marks:Object.fromEntries(valid.map(r=>[r.subject,r])),gradeCounts,total};
-  const reasons=[];if(strictReview){if(![...allRecords,...(p.records||[])].some(r=>r.subject==='PI'))reasons.push('Tiada rekod mengambil PI');if(!allRecords.length)reasons.push('Tiada pentaksiran sumber');if(allRecords.some(r=>pbd?!/^TP[1-6]$/.test(r.tp):r.status!=='OK'||!Number.isFinite(r.mark)))reasons.push('T / TD / belum ditaksir');}if(records.length===0||valid.length!==records.length||appliedScope?.some(s=>!valid.some(r=>r.subject===s)))reasons.push('Keputusan subjek pilihan belum lengkap');
+  const reasons=[];if(strictReview){if(![...allRecords,...(p.records||[])].some(r=>['PI','PM'].includes(r.subject)))reasons.push('Tiada rekod mengambil PI atau PM');if(!allRecords.length)reasons.push('Tiada pentaksiran sumber');if(allRecords.some(r=>pbd?!/^TP[1-6]$/.test(r.tp):r.status!=='OK'||!Number.isFinite(r.mark)))reasons.push('T / TD / belum ditaksir');}if(records.length===0||valid.length!==records.length||appliedScope?.some(s=>!valid.some(r=>r.subject===s)))reasons.push('Keputusan subjek pilihan belum lengkap');
   const evidence=pbd?null:Object.fromEntries(allRecords.map(r=>[r.subject,{mark:r.mark,grade:r.grade||null,status:r.status||'TD',source:r.source||basis}]));
-  return {gender:normalizeGender(p.gender)||(p.records||[]).map(r=>normalizeGender(r.gender)).find(Boolean)||'',evidence,reviewReasons:reasons,key:p.key,name:p.name,sourceYear:p.year,sourceClass:p.className,subjects:records.map(r=>r.subject).sort().join('|'),eligible:reasons.length===0&&records.length>0&&valid.length===records.length&&(appliedScope===null||appliedScope.every(s=>valid.some(r=>r.subject===s))),krkMode:!pbd&&Boolean(p.krkMode),krk:pbd?null:p.krk,coreACount:pbd?null:coreACount({marks:Object.fromEntries(valid.map(r=>[r.subject,r]))}),vector:coreBasis?core.vector:pbd?counts:[...(p.krkMode?[Number(Boolean(p.krk?.meets))]:[]),...examRankingVector(exam)],aPriority:pbd?null:examAPriority(exam),pbdRule:coreBasis?core.rule:null,pbdTotal:coreBasis?core.total:null,pbdJustification:coreBasis?core.reason:null,gradeCounts:pbd?null:gradeCounts,tpCounts:pbd?counts:null,total:pbd?null:total,average:pbd||!valid.length?null:total/valid.length,aCount:pbd?null:aCount,sourceRank:scope===null?p.rank||null:null};
+  return {gender:normalizeGender(p.gender)||(p.records||[]).map(r=>normalizeGender(r.gender)).find(Boolean)||'',evidence,reviewReasons:reasons,key:p.key,name:p.name,sourceYear:p.year,sourceClass:p.className,subjects:academicSubjectSet(records.map(r=>r.subject)),eligible:reasons.length===0&&records.length>0&&valid.length===records.length&&(appliedScope===null||appliedScope.every(s=>valid.some(r=>r.subject===s))),krkMode:!pbd&&Boolean(p.krkMode),krk:pbd?null:p.krk,coreACount:pbd?null:coreACount({marks:Object.fromEntries(valid.map(r=>[r.subject,r]))}),vector:coreBasis?core.vector:pbd?counts:[...(p.krkMode?[Number(Boolean(p.krk?.meets))]:[]),...examRankingVector(exam)],aPriority:pbd?null:examAPriority(exam),pbdRule:coreBasis?core.rule:null,pbdTotal:coreBasis?core.total:null,pbdJustification:coreBasis?core.reason:null,gradeCounts:pbd?null:gradeCounts,tpCounts:pbd?counts:null,total:pbd?null:total,average:pbd||!valid.length?null:total/valid.length,aCount:pbd?null:aCount,sourceRank:scope===null?p.rank||null:null};
  });
 }
 

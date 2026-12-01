@@ -1,12 +1,13 @@
-import {SUBJECTS,CORE,clean,grade,hashId,validateRecords} from './core.mjs?v=3.2.12';
+import {SUBJECTS,CORE,clean,grade,hashId,validateRecords} from './core.mjs?v=3.2.17';
 // Reuse the imported pupil ID hash so later JSON imports merge with the same pupil.
 export async function manualPupilRecords(input,config,existing=[]){
  const session=String(input.session),year=Number(input.year),name=clean(input.name),className=clean(input.className).toUpperCase(),gender=input.gender;
  if(!config.sessions.some(s=>String(s.year)===session))throw Error('Sesi tidak berdaftar.');
  if(config.sessions.find(s=>String(s.year)===session)?.locked)throw Error('Sesi ini dikunci. Buka kunci melalui Admin dahulu.');
  if(!name||name.length>140||!className||className.length>60||!Number.isInteger(year)||year<1||year>6||!['L','P'].includes(gender))throw Error('Lengkapkan nama, tahun, kelas dan jantina.');
- const id=clean(input.id);if(!id||id.length>100)throw Error('Masukkan ID murid yang sama seperti dalam fail sumber.');
- const studentKey=await hashId(id),same=existing.filter(r=>String(r.session)===session&&r.studentKey===studentKey);
+ const knownKey=input.studentKey&&existing.some(r=>r.studentKey===input.studentKey)?input.studentKey:null;
+ const id=clean(input.id);if(!knownKey&&(!id||id.length>100))throw Error('Masukkan ID murid yang sama seperti dalam fail sumber.');
+ const studentKey=knownKey||await hashId(id),same=existing.filter(r=>String(r.session)===session&&r.studentKey===studentKey);
  if(same.some(r=>clean(r.name).toUpperCase()!==name.toUpperCase()||Number(r.year)!==year||clean(r.className).toUpperCase()!==className))throw Error('ID ini telah digunakan oleh murid atau kelas lain. Semak ID dan maklumat asal.');
  if(existing.some(r=>String(r.session)===session&&r.studentKey!==studentKey&&clean(r.name).toUpperCase()===name.toUpperCase()&&Number(r.year)===year&&clean(r.className).toUpperCase()===className))throw Error('Nama ini sudah ada dalam kelas tersebut dengan ID lain. Gunakan ID asal untuk mengelakkan rekod berganda.');
  const subjects=[...new Set(input.subjects||[])];if(!subjects.length||subjects.some(s=>!SUBJECTS[s]))throw Error('Pilih sekurang-kurangnya satu subjek sah.');
