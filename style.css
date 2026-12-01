@@ -161,3 +161,17 @@ main#main{padding-top:0}.page-heading{margin:24px 0 10px;align-items:center}.pag
 body.menu-expanded .nav-toggle{bottom:calc(96px + env(safe-area-inset-bottom))}
 @media(prefers-reduced-motion:reduce){.bottom-nav{transition:none}}
 @media print{.nav-toggle{display:none!important}}
+
+/* Class placement: live gender counts and reversible floating list. */
+.placement-list-head,.placement-pupil{display:grid;grid-template-columns:minmax(0,1fr) 72px 142px;gap:10px;align-items:center}
+.placement-list-head{font-size:.7rem;font-weight:700;color:var(--muted);padding:8px 0;border-bottom:1px solid var(--line)}
+.placement-gender{font-size:.72rem;text-align:center;overflow-wrap:anywhere}
+.placement-row-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.placement-row-actions .placement-move{width:100%;min-width:0}
+.placement-apung{font-size:.7rem;min-height:30px;text-align:center}
+.placement-gender-total{border-top:1px solid var(--line);padding-top:12px;color:var(--teal);font-size:.76rem;line-height:1.6}
+.placement-gender-total small{display:block;color:var(--muted)}
+@media(max-width:760px){.placement-list-head,.placement-pupil{grid-template-columns:minmax(0,1fr) 78px}.placement-list-head span:last-child{display:none}.placement-row-actions{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.placement-row-actions .placement-move{margin:0}.placement-gender{font-size:.76rem}}
+@media print{.placement-list-head,.placement-apung{display:none!important}#placement-print .print-gender{text-align:center}#placement-print .print-gender-counts{font-size:7pt;font-weight:700;line-height:1.4;margin-top:2mm}#placement-print .print-class td small{display:block;font-size:6pt;line-height:1.1;margin-top:1mm}}
+
+@media print{#placement-print th.print-gender,#placement-print .print-class th:nth-child(3){white-space:nowrap;font-size:6.5pt}}
